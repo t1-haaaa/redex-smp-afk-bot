@@ -1,0 +1,15 @@
+{
+  "name": "redex-smp-keepalive-bot",
+  "version": "1.0.0",
+  "description": "24/7 Spectator Keep-Alive Bot for REDEX_SMP on Render",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "mineflayer": "^4.25.0"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
