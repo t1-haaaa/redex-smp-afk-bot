@@ -14,10 +14,20 @@ let connected = false;
 let connectedSince = null;
 let lastError = null;
 let reconnectTimer = null;
+let connectWatchdog = null;
 let afkTimer = null;
 
 // --- HTTP Health Server (required for Render Web Service) ---
 const server = http.createServer((req, res) => {
+  if (req.url === "/reconnect") {
+    res.writeHead(200, { "Content-Type": "application/json" });
+    res.end(JSON.stringify({ action: "reconnecting", bot: MC_USERNAME }));
+    try {
+      if (bot) bot.end("Manual reconnect");
+    } catch (_) {}
+    scheduleReconnect(2000);
+    return;
+  }
   res.writeHead(200, { "Content-Type": "application/json" });
   res.end(
     JSON.stringify({
@@ -50,14 +60,22 @@ if (externalUrl) {
   }, 10 * 60 * 1000);
 }
 
-function scheduleReconnect(delayMs = 15000) {
-  if (reconnectTimer) return;
-  connected = false;
-  connectedSince = null;
+function clearTimers() {
   if (afkTimer) {
     clearInterval(afkTimer);
     afkTimer = null;
   }
+  if (connectWatchdog) {
+    clearTimeout(connectWatchdog);
+    connectWatchdog = null;
+  }
+}
+
+function scheduleReconnect(delayMs = 15000) {
+  if (reconnectTimer) return;
+  connected = false;
+  connectedSince = null;
+  clearTimers();
   console.log(`[BOT] Reconnecting in ${delayMs / 1000}s...`);
   reconnectTimer = setTimeout(() => {
     reconnectTimer = null;
@@ -66,6 +84,7 @@ function scheduleReconnect(delayMs = 15000) {
 }
 
 function startBot() {
+  clearTimers();
   console.log(`[BOT] Connecting ${MC_USERNAME} to ${MC_HOST}:${MC_PORT} (v${MC_VERSION})...`);
   try {
     bot = mineflayer.createBot({
@@ -84,10 +103,61 @@ function startBot() {
     return;
   }
 
+  // Watchdog: if configuration/login hangs >45s without spawning, force clean reconnect
+  connectWatchdog = setTimeout(() => {
+    if (!connected) {
+      lastError = "Connect watchdog timeout (45s without spawn)";
+      console.warn("[BOT]", lastError);
+      try {
+        if (bot) bot.end("Watchdog reset");
+      } catch (_) {}
+      scheduleReconnect(10000);
+    }
+  }, 45000);
+
+  // CRITICAL 1.20.4+ FIX: Respond to Configuration/Play Resource Pack requests immediately!
+  if (bot._client) {
+    bot._client.on("add_resource_pack", (data) => {
+      const uuid = typeof data.uuid === "string" ? data.uuid : (data.uuid && data.uuid.toString ? data.uuid.toString() : "");
+      console.log(`[RP] Accepting server resource pack (UUID: ${uuid})...`);
+      try {
+        bot._client.write("resource_pack_receive", { uuid, result: 3 }); // ACCEPTED
+        setTimeout(() => {
+          try {
+            if (bot && bot._client) {
+              bot._client.write("resource_pack_receive", { uuid, result: 0 }); // SUCCESSFULLY_LOADED
+              console.log(`[RP] Reported resource pack loaded (UUID: ${uuid})`);
+            }
+          } catch (e) {
+            console.error("[RP] Load ack error:", e.message);
+          }
+        }, 300);
+      } catch (e) {
+        console.error("[RP] Accept ack error:", e.message);
+      }
+    });
+
+    // Legacy fallback if ViaBackwards sends older resource_pack_send
+    bot._client.on("resource_pack_send", () => {
+      try {
+        bot._client.write("resource_pack_receive", { result: 3 });
+        setTimeout(() => {
+          try {
+            if (bot && bot._client) bot._client.write("resource_pack_receive", { result: 0 });
+          } catch (_) {}
+        }, 300);
+      } catch (_) {}
+    });
+  }
+
   bot.once("spawn", () => {
     connected = true;
     connectedSince = new Date().toISOString();
     lastError = null;
+    if (connectWatchdog) {
+      clearTimeout(connectWatchdog);
+      connectWatchdog = null;
+    }
     console.log(`[BOT] ${MC_USERNAME} spawned on ${MC_HOST}!`);
 
     // AuthMe backup login/register after 2s
