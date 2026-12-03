@@ -4,8 +4,7 @@ const mineflayer = require("mineflayer");
 
 const rawHost = process.env.MC_HOST || "";
 const MC_HOST = (!rawHost || rawHost.toLowerCase().includes("redex")) ? "heartly-smp.play.hosting" : rawHost;
-const rawPort = parseInt(process.env.MC_PORT || "25977", 10);
-const MC_PORT = (!rawPort || rawPort === 25565) ? 25977 : rawPort;
+const MC_PORT = 25565;
 const MC_USERNAME = process.env.MC_USERNAME || "Slobot00";
 const MC_VERSION = process.env.MC_VERSION || "1.20.4";
 const MC_PASSWORD = process.env.MC_PASSWORD || "RedexBot2026!";
