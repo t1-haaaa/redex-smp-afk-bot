@@ -158,31 +158,17 @@ function startBot() {
       clearTimeout(connectWatchdog);
       connectWatchdog = null;
     }
-    console.log(`[BOT] ${MC_USERNAME} spawned on ${MC_HOST}!`);
+    console.log(`[BOT] ${MC_USERNAME} spawned silently on ${MC_HOST} (zero chat / ultra-light idle)!`);
 
-    // AuthMe backup login/register after 2s
-    setTimeout(() => {
-      if (!bot || !connected) return;
-      try {
-        bot.chat(`/register ${MC_PASSWORD} ${MC_PASSWORD}`);
-      } catch (_) {}
-      setTimeout(() => {
-        if (!bot || !connected) return;
-        try {
-          bot.chat(`/login ${MC_PASSWORD}`);
-        } catch (_) {}
-      }, 2000);
-    }, 2000);
-
-    // Subtle anti-AFK head rotation every 40s
+    // Ultra-light idle keep-alive micro-nudge every 120s (minimal packets, zero chat!)
     if (afkTimer) clearInterval(afkTimer);
     afkTimer = setInterval(() => {
       if (!bot || !connected || !bot.entity) return;
       try {
-        const yaw = (bot.entity.yaw + 0.4) % (Math.PI * 2);
-        bot.look(yaw, 0, true).catch(() => {});
+        const yaw = (bot.entity.yaw + 0.05) % (Math.PI * 2);
+        bot.look(yaw, 0, false).catch(() => {});
       } catch (_) {}
-    }, 40000);
+    }, 120000);
   });
 
   bot.on("kicked", (reason) => {
