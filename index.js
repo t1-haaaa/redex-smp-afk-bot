@@ -2,8 +2,10 @@ const http = require("http");
 const https = require("https");
 const mineflayer = require("mineflayer");
 
-const MC_HOST = process.env.MC_HOST || "redex1smp.play.hosting";
-const MC_PORT = parseInt(process.env.MC_PORT || "25565", 10);
+const rawHost = process.env.MC_HOST || "";
+const MC_HOST = (!rawHost || rawHost.toLowerCase().includes("redex")) ? "heartly-smp.play.hosting" : rawHost;
+const rawPort = parseInt(process.env.MC_PORT || "25977", 10);
+const MC_PORT = (!rawPort || rawPort === 25565) ? 25977 : rawPort;
 const MC_USERNAME = process.env.MC_USERNAME || "Slobot00";
 const MC_VERSION = process.env.MC_VERSION || "1.20.4";
 const MC_PASSWORD = process.env.MC_PASSWORD || "RedexBot2026!";
@@ -31,7 +33,9 @@ const server = http.createServer((req, res) => {
   res.writeHead(200, { "Content-Type": "application/json" });
   res.end(
     JSON.stringify({
-      service: "REDEX_SMP Keep-Alive Bot",
+      service: "❤ Heartly SMP Keep-Alive Bot",
+      serverName: "Heartly SMP",
+      ip: "heartly-smp.play.hosting",
       bot: MC_USERNAME,
       target: `${MC_HOST}:${MC_PORT}`,
       version: MC_VERSION,
