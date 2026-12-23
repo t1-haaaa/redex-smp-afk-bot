@@ -3,7 +3,7 @@ const https = require("https");
 const mineflayer = require("mineflayer");
 
 const rawHost = process.env.MC_HOST || "";
-const MC_HOST = (!rawHost || rawHost.toLowerCase().includes("redex")) ? "heartly-smp.play.hosting" : rawHost;
+const MC_HOST = (!rawHost || rawHost.toLowerCase().includes("redex") || rawHost.toLowerCase().includes("heartly")) ? "play-fixmc.play.hosting" : rawHost;
 const MC_PORT = 25565;
 const MC_USERNAME = process.env.MC_USERNAME || "Slobot00";
 const MC_VERSION = process.env.MC_VERSION || "1.20.4";
@@ -32,9 +32,9 @@ const server = http.createServer((req, res) => {
   res.writeHead(200, { "Content-Type": "application/json" });
   res.end(
     JSON.stringify({
-      service: "❤ Heartly SMP Keep-Alive Bot",
-      serverName: "Heartly SMP",
-      ip: "heartly-smp.play.hosting",
+      service: "❤ FixMc Keep-Alive Bot",
+      serverName: "FixMc",
+      ip: "play-fixmc.play.hosting",
       bot: MC_USERNAME,
       target: `${MC_HOST}:${MC_PORT}`,
       version: MC_VERSION,
